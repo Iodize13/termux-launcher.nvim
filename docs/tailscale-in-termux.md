@@ -41,5 +41,5 @@ What that mode gives and what it costs:
 ## Decision
 
 Not used. The user does not know it well enough to keep tailscaled and the forwards running.
-Do not suggest it again unless the user brings it up. The Tailscale app stays, and the
-Cloudflare Tunnel in `CLAUDE.md` remains the plan for reaching the phone while it is off.
+Do not suggest it again unless the user brings it up. The Tailscale app stays, with app-based
+split tunneling that leaves the banking apps out. See "Reaching the phone" in `CLAUDE.md`.
