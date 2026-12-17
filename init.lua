@@ -168,7 +168,6 @@ require("launcher").setup({
   todo_default = false,
   tags = { "Grocery", "Qualiva", "Shopping", "University" },
   notes = {
-    { file = org_dir .. "/inbox.org", icon = "✦" },
     { file = org_dir .. "/note.org", icon = "✎" },
   },
 })

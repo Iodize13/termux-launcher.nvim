@@ -5,8 +5,8 @@ An nvim config that turns a Termux session into a touch-driven app launcher.
 - The home screen is the org agenda for `~/org`.
 - Typing runs a fuzzy search over installed apps. The prompt sits at the bottom next to the keyboard, and results grow upward with the best match directly above it.
 - Enter or a tap starts the app with `termux-am start -n <package/activity>`.
-- Tapping the star swaps the prompt from search to note. Enter then appends a headline to `~/org/inbox.org`. The pencil does the same for `~/org/note.org`.
-- In note mode a row of chips sits above the prompt. The first is `TODO`, which is on by default. The rest are the tags listed in `init.lua`. Tapping a chip toggles it, so `buy milk` with `Shopping` tapped saves as `* TODO buy milk :Shopping:`.
+- Tapping the pencil swaps the prompt from search to note. Enter then appends a headline to `~/org/note.org`.
+- In note mode a row of chips sits above the prompt. The first is `TODO`, which `init.lua` starts off. The rest are the tags listed in `init.lua`. Tapping a chip toggles it, so `buy milk` with `TODO` and `Shopping` tapped saves as `* TODO buy milk :Shopping:`.
 
 ## Install
 
