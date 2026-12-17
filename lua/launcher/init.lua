@@ -12,7 +12,7 @@ local S = {
   items = {}, ---@type LauncherItem[]
   matches = {}, ---@type LauncherItem[]
   sel = 1,
-  todo = true, -- the next note starts with config.todo
+  todo = false, -- the next note starts with config.todo; setup sets it from config.todo_default
   tags = {}, ---@type table<string, true>  tags the next note gets
   tag_list = {}, ---@type string[]  every tag offered as a chip
   chips = {}, ---@type { row: integer, col: integer, width: integer, tap: fun() }[]  as last drawn
@@ -46,6 +46,8 @@ local config = {
   notes = { { file = "~/org/note.org", icon = "✎" } }, ---@type { file: string, icon: string }[]
   -- New notes start with this keyword. A chip above the prompt turns it off. false drops the chip.
   todo = "TODO", ---@type string|false
+  -- Whether the todo chip starts on for each new note.
+  todo_default = true,
   -- Tags offered as chips above the prompt while writing a note: a list, or a function returning one.
   tags = function()
     local ok, list = pcall(function()
@@ -188,7 +190,7 @@ local function set_query(text)
 end
 
 local function reset_note()
-  S.todo, S.tags = true, {}
+  S.todo, S.tags = config.todo_default, {}
 end
 
 local function save_note(text)
@@ -546,6 +548,7 @@ function M.setup(opts)
   config = vim.tbl_deep_extend("force", config, opts or {})
   config.launch_cmd = config.launch_cmd
     or { fn.executable("termux-am") == 1 and "termux-am" or "am", "start", "-n" }
+  reset_note()
   build_buttons()
 
   _G.LauncherTap = function(id)

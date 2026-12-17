@@ -59,6 +59,7 @@ teamtype connects through iroh relays over port 443, so the sync needs no VPN.
 | --- | --- | --- |
 | `notes` | `~/org/note.org` with `✎` | list of `{ file, icon }`. Each entry gets a button after the house |
 | `todo` | `"TODO"` | keyword new notes start with. `false` drops the chip |
+| `todo_default` | `true` | whether the todo chip starts on for each new note |
 | `tags` | every tag in the orgmode files | list of tags offered as chips, or a function returning one |
 | `note` | headline plus inactive timestamp | function from the typed text and `{ todo, tags }` to the lines to append |
 | `spacing` | `1` | blank rows between results, for larger tap targets |

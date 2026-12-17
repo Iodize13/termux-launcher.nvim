@@ -128,6 +128,7 @@ chips=$(screen | grep -n "^ TODO   Grocery" | cut -d: -f1)
 fg_colors() { tmux capture-pane -e -p -t "$session" | sed -n "$1" | grep -o '38;2;[0-9;]*m' | sort -u | wc -l; }
 expect "each button has its own colour" holds 'test "$(fg_colors "$((height - 1))p")" -ge 3'
 expect "the todo chip and the tag chip have different colours" holds 'test "$(fg_colors "${chips}p")" -ge 2'
+tap 3 "$chips"
 tap 10 "$chips"
 keys b u y Space m i l k Enter
 button_colors() {
@@ -138,7 +139,7 @@ expect "the active button is one solid colour on all three rows, the other is tr
   holds 'test "$(button_colors)" = "3 "'
 expect "the main window has no background" sh -c \
   "! tmux capture-pane -e -p -t $session | head -n 10 | grep -q '48;2;'"
-expect "Enter in note mode appends a TODO headline with the tapped tag" grep -qx "\* TODO buy milk :Grocery:" "$tmp/org/inbox.org"
+expect "tapping the todo chip, off by default here, adds TODO along with the tapped tag" grep -qx "\* TODO buy milk :Grocery:" "$tmp/org/inbox.org"
 expect "the saved note is visible" on_screen "buy milk"
 expect "the headline star shows as a bullet" on_screen "◉ TODO buy milk"
 keys c a m
@@ -152,9 +153,8 @@ tap 45 "$height"
 # teamtype starts tracking a newly opened file a moment later. A note saved before that
 # is written by nvim while the daemon writes the same file. A person is never that quick.
 sleep 0.3
-tap 3 "$chips"
 keys Enter
-expect "tapping the todo chip drops TODO, and saving cleared the tag" grep -qx "\* cam" "$tmp/org/note.org"
+expect "saving turned the todo chip back off and cleared the tag" grep -qx "\* cam" "$tmp/org/note.org"
 expect "the first notes file is left alone" sh -c "! grep -q cam '$tmp/org/inbox.org'"
 tap 45 "$height"
 expect "tapping the active note button returns to search" on_screen "water the plants"
@@ -173,7 +173,7 @@ printf '* from the desktop\n' >>"$tmp/org/note.org"
 tap 5 "$height"
 tap 45 "$height"
 keys s y n c e d Enter
-expect "a note saved after the agenda refreshed reaches the file" grep -qx "\* TODO synced" "$tmp/org/note.org"
+expect "a note saved after the agenda refreshed reaches the file" grep -qx "\* synced" "$tmp/org/note.org"
 expect "teamtype accepts every edit" not_on_screen "Invalid edit"
 
 exit "$failed"
