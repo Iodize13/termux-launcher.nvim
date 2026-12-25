@@ -14,8 +14,10 @@ local LEVELS = {
   [4] = "LauncherHeatmap4",
 }
 
+local DEFAULT_BG = 0x0d1117
+
 local DEFAULT_COLORS = {
-  [0] = 0x30363d,
+  [0] = 0x21262d,
   [1] = 0x0e4429,
   [2] = 0x006d32,
   [3] = 0x26a641,
@@ -23,8 +25,9 @@ local DEFAULT_COLORS = {
 }
 
 function M.setup_highlights()
+  api.nvim_set_hl(0, "LauncherHeatmapBg", { bg = DEFAULT_BG, default = true })
   for level = 0, 4 do
-    api.nvim_set_hl(0, LEVELS[level], { fg = DEFAULT_COLORS[level], default = true })
+    api.nvim_set_hl(0, LEVELS[level], { fg = DEFAULT_COLORS[level], bg = DEFAULT_BG, default = true })
   end
 end
 
