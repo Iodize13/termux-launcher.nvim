@@ -78,19 +78,24 @@ end
 ---@param cmd string[]?
 ---@param done fun(days: HeatmapDay[]?, err: string?)
 function M.refresh(user, path, cmd, done)
-  local argv = cmd or {
-    "curl",
-    "-fsSL",
-    "--max-time",
-    "15",
-    "https://github.com/users/" .. user .. "/contributions",
-  }
+  local today = os.date("%Y-%m-%d")
+  local url = "https://github.com/users/" .. user .. "/contributions"
+  if today > os.date("!%Y-%m-%d") then
+    url = url .. "?to=" .. today
+  end
+  local argv = cmd or { "curl", "-fsSL", "--max-time", "15", url }
   local ok, err = pcall(
     vim.system,
     argv,
     { text = true },
     vim.schedule_wrap(function(res)
-      local days = res.code == 0 and M.parse_html(res.stdout or "") or {}
+      local parsed = res.code == 0 and M.parse_html(res.stdout or "") or {}
+      local days = {}
+      for _, day in ipairs(parsed) do
+        if day.date <= today then
+          days[#days + 1] = day
+        end
+      end
       if #days == 0 then
         local msg = vim.trim(res.stderr or "")
         return done(nil, msg ~= "" and msg or "no contributions found")
