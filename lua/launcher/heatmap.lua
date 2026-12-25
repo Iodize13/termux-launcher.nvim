@@ -1,10 +1,18 @@
 local api = vim.api
 
-local M = { HEIGHT = 4 }
+local M = { HEIGHT = 7 }
 
 ---@class HeatmapDay
 ---@field date string   "YYYY-MM-DD"
 ---@field level integer 0..4
+
+local LEVELS = {
+  [0] = "LauncherHeatmap0",
+  [1] = "LauncherHeatmap1",
+  [2] = "LauncherHeatmap2",
+  [3] = "LauncherHeatmap3",
+  [4] = "LauncherHeatmap4",
+}
 
 local DEFAULT_BG = 0x0d1117
 
@@ -16,23 +24,10 @@ local DEFAULT_COLORS = {
   [4] = 0x39d353,
 }
 
-local function hl_name(top, bot)
-  return ("LauncherHeatmap_%s_%s"):format(top or "x", bot or "x")
-end
-
 function M.setup_highlights()
   api.nvim_set_hl(0, "LauncherHeatmapBg", { bg = DEFAULT_BG, default = true })
-  local levels = { false, 0, 1, 2, 3, 4 }
-  for _, top in ipairs(levels) do
-    for _, bot in ipairs(levels) do
-      if top or bot then
-        api.nvim_set_hl(0, hl_name(top or nil, bot or nil), {
-          fg = top and DEFAULT_COLORS[top] or DEFAULT_BG,
-          bg = bot and DEFAULT_COLORS[bot] or DEFAULT_BG,
-          default = true,
-        })
-      end
-    end
+  for level = 0, 4 do
+    api.nvim_set_hl(0, LEVELS[level], { fg = DEFAULT_COLORS[level], bg = DEFAULT_BG, default = true })
   end
 end
 
@@ -136,7 +131,7 @@ function M.weeks(days)
   return weeks
 end
 
---- Render as many recent weeks as fit `width` (capped by `limit`) into `buf` (4 rows, 2 days per row).
+--- Render as many recent weeks as fit `width` (capped by `limit`) into `buf` (7 rows, Sun..Sat).
 ---@param buf integer
 ---@param ns integer
 ---@param days HeatmapDay[]
@@ -144,26 +139,30 @@ end
 ---@param limit integer?
 function M.render(buf, ns, days, width, limit)
   local weeks = M.weeks(days)
-  local fit = math.max(1, width)
+  -- Each week uses "▆▆ " (3 columns), minus the trailing space on the last week.
+  local fit = math.max(1, math.floor((width + 1) / 3))
   local max_weeks = limit and math.max(1, math.min(fit, limit)) or fit
   local first = math.max(1, #weeks - max_weeks + 1)
   local count = #weeks - first + 1
-  local pad = (" "):rep(math.max(0, math.floor((width - count) / 2)))
+  local grid_width = count > 0 and (count * 3 - 1) or 0
+  local pad = (" "):rep(math.max(0, math.floor((width - grid_width) / 2)))
 
   local lines, marks = {}, {}
-  local cell = "▀"
+  local cell = "▆▆"
   for row = 0, M.HEIGHT - 1 do
-    local top_day, bot_day = row * 2, row * 2 + 1
     local parts = { pad }
     local col = #pad
     for w = first, #weeks do
-      local top = weeks[w][top_day]
-      local bot = bot_day <= 6 and weeks[w][bot_day] or nil
-      if top ~= nil or bot ~= nil then
+      local level = weeks[w][row]
+      if level ~= nil then
         parts[#parts + 1] = cell
-        marks[#marks + 1] = { row, col, col + #cell, hl_name(top, bot) }
+        marks[#marks + 1] = { row, col, col + #cell, LEVELS[level] }
         col = col + #cell
       else
+        parts[#parts + 1] = "  "
+        col = col + 2
+      end
+      if w < #weeks then
         parts[#parts + 1] = " "
         col = col + 1
       end
