@@ -139,13 +139,11 @@ end
 ---@param limit integer?
 function M.render(buf, ns, days, width, limit)
   local weeks = M.weeks(days)
-  -- Each week uses "■ " (2 columns), minus the trailing space on the last week.
-  local fit = math.max(1, math.floor((width + 1) / 2))
+  local fit = math.max(1, width)
   local max_weeks = limit and math.max(1, math.min(fit, limit)) or fit
   local first = math.max(1, #weeks - max_weeks + 1)
   local count = #weeks - first + 1
-  local grid_width = count > 0 and (count * 2 - 1) or 0
-  local pad = (" "):rep(math.max(0, math.floor((width - grid_width) / 2)))
+  local pad = (" "):rep(math.max(0, math.floor((width - count) / 2)))
 
   local lines, marks = {}, {}
   local cell = "■"
@@ -159,10 +157,6 @@ function M.render(buf, ns, days, width, limit)
         marks[#marks + 1] = { row, col, col + #cell, LEVELS[level] }
         col = col + #cell
       else
-        parts[#parts + 1] = " "
-        col = col + 1
-      end
-      if w < #weeks then
         parts[#parts + 1] = " "
         col = col + 1
       end
