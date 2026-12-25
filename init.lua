@@ -165,6 +165,7 @@ vim.api.nvim_create_autocmd("FileType", {
 })
 
 require("launcher").setup({
+  github = "Iodize13",
   todo_default = false,
   tags = { "Grocery", "Qualiva", "Shopping", "University" },
   notes = {

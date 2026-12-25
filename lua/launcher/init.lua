@@ -1,5 +1,6 @@
 local api, fn = vim.api, vim.fn
 local apps = require("launcher.apps")
+local heatmap = require("launcher.heatmap")
 
 local M = {}
 local ns = api.nvim_create_namespace("launcher")
@@ -16,10 +17,14 @@ local S = {
   tags = {}, ---@type table<string, true>  tags the next note gets
   tag_list = {}, ---@type string[]  every tag offered as a chip
   chips = {}, ---@type { row: integer, col: integer, width: integer, tap: fun() }[]  as last drawn
+  heatmap_days = {}, ---@type HeatmapDay[]
+  heatmap_fetched = 0,
   prompt_buf = nil,
   list_buf = nil,
+  heatmap_buf = nil,
   prompt_win = nil,
   main_win = nil,
+  heatmap_win = nil,
 }
 
 local function message(lines)
@@ -42,6 +47,10 @@ local config = {
   cache = fn.stdpath("cache") .. "/launcher-apps.tsv",
   refresh_cmd = { root .. "/bin/launcher-apps" },
   launch_cmd = nil, ---@type string[]?  defaults to termux-am, then am
+  github = nil, ---@type string?  GitHub username for the home screen heatmap
+  heatmap_cache = fn.stdpath("cache") .. "/launcher-heatmap.tsv",
+  heatmap_cmd = nil, ---@type string[]?  overrides the curl command that fetches contributions
+  heatmap_ttl = 900,
   -- Each entry gets its own button, in this order after the home button.
   notes = { { file = "~/org/note.org", icon = "✎" } }, ---@type { file: string, icon: string }[]
   -- New notes start with this keyword. A chip above the prompt turns it off. false drops the chip.
@@ -229,6 +238,43 @@ local function hide_chips()
   S.chip_win, S.chips = nil, {}
 end
 
+local function hide_heatmap()
+  if S.heatmap_win and api.nvim_win_is_valid(S.heatmap_win) then
+    api.nvim_win_close(S.heatmap_win, true)
+  end
+  S.heatmap_win = nil
+end
+
+local function paint_heatmap()
+  if not config.github or #S.heatmap_days == 0 then
+    return hide_heatmap()
+  end
+  if not (S.heatmap_win and api.nvim_win_is_valid(S.heatmap_win)) then
+    S.heatmap_win = api.nvim_open_win(S.heatmap_buf, false, { split = "below", win = S.main_win, height = 7 })
+    plain(S.heatmap_win)
+  end
+  heatmap.render(S.heatmap_buf, ns, S.heatmap_days, api.nvim_win_get_width(S.heatmap_win))
+end
+
+local function refresh_heatmap(notify)
+  if not config.github then
+    return
+  end
+  S.heatmap_fetched = os.time()
+  heatmap.refresh(config.github, config.heatmap_cache, config.heatmap_cmd, function(days, err)
+    if not days then
+      if notify then
+        vim.notify("launcher: heatmap refresh failed: " .. err, vim.log.levels.WARN)
+      end
+      return
+    end
+    S.heatmap_days = days
+    if S.view == "home" and S.main_win and api.nvim_win_is_valid(S.main_win) then
+      paint_heatmap()
+    end
+  end)
+end
+
 -- The todo chip, then one chip per tag, wrapped into rows of the main window's width.
 -- Drawing and tapping both read S.chips so they agree.
 local function paint_chips()
@@ -273,7 +319,13 @@ local modes = {
   search = {
     render = function(q)
       hide_chips()
-      show(q == "" and "home" or "results", q)
+      if q == "" then
+        show("home")
+        paint_heatmap()
+      else
+        hide_heatmap()
+        show("results", q)
+      end
     end,
     submit = function()
       local item = S.view == "results" and S.matches[S.sel]
@@ -285,6 +337,7 @@ local modes = {
   },
   note = {
     render = function()
+      hide_heatmap()
       show("notes")
       paint_chips()
     end,
@@ -381,6 +434,7 @@ function M.refresh()
     S.items = items
     vim.notify(("launcher: %d apps"):format(#items))
   end)
+  refresh_heatmap(true)
 end
 
 local function map(buf, modes_, lhs, rhs)
@@ -397,9 +451,10 @@ local function ensure_buffers()
   if S.prompt_buf and api.nvim_buf_is_valid(S.prompt_buf) and api.nvim_buf_is_valid(S.list_buf) then
     return
   end
-  S.prompt_buf, S.list_buf, S.bar_buf, S.chip_buf = scratch(), scratch(), scratch(), scratch()
+  S.prompt_buf, S.list_buf, S.bar_buf, S.chip_buf, S.heatmap_buf =
+    scratch(), scratch(), scratch(), scratch(), scratch()
   -- Two quick taps on a button arrive as a double click, which starts a selection.
-  for buf, handler in pairs({ [S.bar_buf] = M.bar_tap, [S.chip_buf] = M.chip_tap }) do
+  for buf, handler in pairs({ [S.bar_buf] = M.bar_tap, [S.chip_buf] = M.chip_tap, [S.heatmap_buf] = focus_prompt }) do
     for _, lhs in ipairs({ "<LeftRelease>", "<2-LeftRelease>", "<3-LeftRelease>", "<4-LeftRelease>" }) do
       map(buf, { "i", "n", "x" }, lhs, function()
         if fn.mode() ~= "n" then
@@ -410,6 +465,7 @@ local function ensure_buffers()
     end
   end
   vim.bo[S.list_buf].modifiable = false
+  vim.bo[S.heatmap_buf].modifiable = false
 
   api.nvim_create_autocmd({ "TextChangedI", "TextChanged" }, { buffer = S.prompt_buf, callback = render })
   map(S.prompt_buf, { "i", "n" }, "<CR>", M.submit)
@@ -535,6 +591,14 @@ function M.open()
       M.refresh()
     end
   end
+  if config.github then
+    if #S.heatmap_days == 0 then
+      S.heatmap_days = heatmap.load(config.heatmap_cache)
+    end
+    if (os.time() - S.heatmap_fetched) >= config.heatmap_ttl then
+      refresh_heatmap(false)
+    end
+  end
   vim.go.statusline = "%#WinSeparator#%{repeat('─', winwidth(0))}"
   S.target, S.view = nil, nil
   reset_note()
@@ -557,9 +621,11 @@ function M.setup(opts)
   for name, link in pairs({ LauncherSel = "PmenuSel", LauncherMatch = "Special", LauncherIcon = "Title" }) do
     api.nvim_set_hl(0, name, { link = link, default = true })
   end
+  heatmap.setup_highlights()
   api.nvim_create_autocmd("ColorScheme", {
     callback = function()
       tinted = {}
+      heatmap.setup_highlights()
     end,
   })
   api.nvim_create_user_command("Launcher", M.open, {})
@@ -571,6 +637,9 @@ function M.setup(opts)
       end
       if S.chip_win then
         paint_chips()
+      end
+      if S.heatmap_win and api.nvim_win_is_valid(S.heatmap_win) then
+        paint_heatmap()
       end
     end,
   })

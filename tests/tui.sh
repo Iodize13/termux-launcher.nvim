@@ -47,7 +47,25 @@ case $3 in
   /apk/com.example.determinism) echo "application-label:'Clock'" ;;
 esac
 EOF
-chmod +x "$tmp/bin/termux-am" "$tmp/bin/cmd" "$tmp/bin/pm" "$tmp/bin/aapt"
+cat >"$tmp/bin/curl" <<'EOF'
+#!/bin/sh
+cat <<'OUT'
+<td data-date="2026-12-13" data-level="0"></td>
+<td data-date="2026-12-14" data-level="1"></td>
+<td data-date="2026-12-15" data-level="2"></td>
+<td data-date="2026-12-16" data-level="3"></td>
+<td data-date="2026-12-17" data-level="4"></td>
+<td data-date="2026-12-18" data-level="1"></td>
+<td data-date="2026-12-19" data-level="0"></td>
+<td data-date="2026-12-20" data-level="2"></td>
+<td data-date="2026-12-21" data-level="3"></td>
+<td data-date="2026-12-22" data-level="4"></td>
+<td data-date="2026-12-23" data-level="0"></td>
+<td data-date="2026-12-24" data-level="1"></td>
+<td data-date="2026-12-25" data-level="2"></td>
+OUT
+EOF
+chmod +x "$tmp/bin/termux-am" "$tmp/bin/cmd" "$tmp/bin/pm" "$tmp/bin/aapt" "$tmp/bin/curl"
 printf '* TODO water the plants :garden:\n  SCHEDULED: <%s>\n' "$(date +%Y-%m-%d)" >"$tmp/org/todo.org"
 
 # With teamtype installed, sync the org directory as on the phone, so the notes go through the daemon.
@@ -97,6 +115,8 @@ not_on_screen() { ! on_screen "$1"; }
 holds() { eval "$1"; }
 
 expect "home shows the org agenda" on_screen "water the plants"
+expect "home shows the github heatmap" on_screen "■"
+expect "heatmap cache was written on first run" grep -q "2026-12-25	2" "$tmp/cache/nvim/launcher-heatmap.tsv"
 height=$(tmux display -p -t "$session" '#{pane_height}')
 expect "buttons are three rows tall at the bottom" holds 'test "$(bar)" = "$((height - 1))"'
 expect "app list was built on first run" grep -q firefox "$tmp/cache/nvim/launcher-apps.tsv"
@@ -104,9 +124,11 @@ expect "app list was built on first run" grep -q firefox "$tmp/cache/nvim/launch
 keys f i r e
 expect "typing shows fuzzy results" on_screen "org.mozilla.firefox"
 expect "results replace the agenda" not_on_screen "water the plants"
+expect "results hide the heatmap" not_on_screen "■"
 keys Enter
 expect "Enter launches the top match through termux-am" grep -qx "start -n org.mozilla.firefox/.App" "$tmp/launched"
 expect "launching returns to the agenda" on_screen "water the plants"
+expect "launching brings back the heatmap" on_screen "■"
 
 keys o r g
 expect "two org.* apps listed" on_screen "org.fdroid.fdroid"
