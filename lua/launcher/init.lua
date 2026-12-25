@@ -251,7 +251,7 @@ local function paint_heatmap()
     return hide_heatmap()
   end
   if not (S.heatmap_win and api.nvim_win_is_valid(S.heatmap_win)) then
-    S.heatmap_win = api.nvim_open_win(S.heatmap_buf, false, { split = "below", win = S.main_win, height = 7 })
+    S.heatmap_win = api.nvim_open_win(S.heatmap_buf, false, { split = "below", win = S.main_win, height = heatmap.HEIGHT })
     plain(S.heatmap_win)
     vim.wo[S.heatmap_win].winhighlight = "Normal:LauncherHeatmapBg,NormalNC:LauncherHeatmapBg,EndOfBuffer:LauncherHeatmapBg"
   end

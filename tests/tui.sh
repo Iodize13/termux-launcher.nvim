@@ -115,7 +115,7 @@ not_on_screen() { ! on_screen "$1"; }
 holds() { eval "$1"; }
 
 expect "home shows the org agenda" on_screen "water the plants"
-expect "home shows the github heatmap" on_screen "■"
+expect "home shows the github heatmap" on_screen "▀"
 expect "heatmap cache was written on first run" grep -q "2026-12-25	2" "$tmp/cache/nvim/launcher-heatmap.tsv"
 height=$(tmux display -p -t "$session" '#{pane_height}')
 expect "buttons are three rows tall at the bottom" holds 'test "$(bar)" = "$((height - 1))"'
@@ -124,11 +124,11 @@ expect "app list was built on first run" grep -q firefox "$tmp/cache/nvim/launch
 keys f i r e
 expect "typing shows fuzzy results" on_screen "org.mozilla.firefox"
 expect "results replace the agenda" not_on_screen "water the plants"
-expect "results hide the heatmap" not_on_screen "■"
+expect "results hide the heatmap" not_on_screen "▀"
 keys Enter
 expect "Enter launches the top match through termux-am" grep -qx "start -n org.mozilla.firefox/.App" "$tmp/launched"
 expect "launching returns to the agenda" on_screen "water the plants"
-expect "launching brings back the heatmap" on_screen "■"
+expect "launching brings back the heatmap" on_screen "▀"
 
 keys o r g
 expect "two org.* apps listed" on_screen "org.fdroid.fdroid"
