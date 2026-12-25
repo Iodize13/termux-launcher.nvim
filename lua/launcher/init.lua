@@ -48,6 +48,7 @@ local config = {
   refresh_cmd = { root .. "/bin/launcher-apps" },
   launch_cmd = nil, ---@type string[]?  defaults to termux-am, then am
   github = nil, ---@type string?  GitHub username for the home screen heatmap
+  heatmap_weeks = nil, ---@type integer?  cap on recent weeks shown (nil fills the window width)
   heatmap_cache = fn.stdpath("cache") .. "/launcher-heatmap.tsv",
   heatmap_cmd = nil, ---@type string[]?  overrides the curl command that fetches contributions
   heatmap_ttl = 900,
@@ -254,7 +255,7 @@ local function paint_heatmap()
     plain(S.heatmap_win)
     vim.wo[S.heatmap_win].winhighlight = "Normal:LauncherHeatmapBg,NormalNC:LauncherHeatmapBg,EndOfBuffer:LauncherHeatmapBg"
   end
-  heatmap.render(S.heatmap_buf, ns, S.heatmap_days, api.nvim_win_get_width(S.heatmap_win))
+  heatmap.render(S.heatmap_buf, ns, S.heatmap_days, api.nvim_win_get_width(S.heatmap_win), config.heatmap_weeks)
 end
 
 local function refresh_heatmap(notify)

@@ -131,15 +131,17 @@ function M.weeks(days)
   return weeks
 end
 
---- Render as many recent weeks as fit `width` into `buf` (7 rows, Sun..Sat).
+--- Render as many recent weeks as fit `width` (capped by `limit`) into `buf` (7 rows, Sun..Sat).
 ---@param buf integer
 ---@param ns integer
 ---@param days HeatmapDay[]
 ---@param width integer
-function M.render(buf, ns, days, width)
+---@param limit integer?
+function M.render(buf, ns, days, width, limit)
   local weeks = M.weeks(days)
   -- Each week uses "■ " (2 columns), minus the trailing space on the last week.
-  local max_weeks = math.max(1, math.floor((width + 1) / 2))
+  local fit = math.max(1, math.floor((width + 1) / 2))
+  local max_weeks = limit and math.max(1, math.min(fit, limit)) or fit
   local first = math.max(1, #weeks - max_weeks + 1)
   local count = #weeks - first + 1
   local grid_width = count > 0 and (count * 2 - 1) or 0
